@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Медицинский квест</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0066CC;
+            --primary-light: #E8F4FC;
+            --primary-dark: #004C99;
+            --success: #10B981;
+            --error: #EF4444;
+            --white: #FFFFFF;
+            --gray-50: #F9FAFB;
+            --gray-100: #F3F4F6;
+            --gray-200: #E5E7EB;
+            --gray-600: #4B5563;
+            --gray-800: #1F2937;
+        }
+
+        body {
+            font-family: 'Manrope', sans-serif;
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--white) 50%, var(--gray-50) 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            right: -20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(0, 102, 204, 0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -30%;
+            left: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(0, 102, 204, 0.05) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 24px;
+            padding: 40px 32px;
+            box-shadow: 
+                0 4px 6px -1px rgba(0, 0, 0, 0.05),
+                0 10px 15px -3px rgba(0, 0, 0, 0.08),
+                0 20px 25px -5px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--gray-100);
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        @keyframes success-bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .icon {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            box-shadow: 0 8px 16px rgba(0, 102, 204, 0.3);
+        }
+
+        .icon svg {
+            width: 36px;
+            height: 36px;
+            fill: var(--white);
+        }
+
+        .icon.success {
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+            box-shadow: 0 8px 16px rgba(16, 185, 129, 0.3);
+            animation: success-bounce 0.6s ease-out;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--gray-600);
+            font-weight: 500;
+        }
+
+        .patient-card {
+            background: var(--gray-50);
+            border: 1px solid var(--gray-200);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 32px;
+        }
+
+        .patient-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .patient-info {
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--gray-800);
+        }
+
+        .patient-info strong {
+            color: var(--primary-dark);
+        }
+
+        .question {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .option-btn {
+            width: 100%;
+            padding: 16px 20px;
+            background: var(--white);
+            border: 2px solid var(--gray-200);
+            border-radius: 12px;
+            font-family: 'Manrope', sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--gray-800);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+            transform: translateY(-2px);
+        }
+
+        .option-btn:active {
+            transform: translateY(0);
+        }
+
+        .option-btn.wrong {
+            border-color: var(--error);
+            background: #FEF2F2;
+            animation: shake 0.5s ease-out;
+        }
+
+        .option-btn.correct {
+            border-color: var(--success);
+            background: #ECFDF5;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px 24px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border: none;
+            border-radius: 12px;
+            font-family: 'Manrope', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--white);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 102, 204, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-card {
+            background: var(--primary-light);
+            border: 1px solid rgba(0, 102, 204, 0.2);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .result-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .result-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary-dark);
+        }
+
+        .result-unit {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--gray-600);
+        }
+
+        .calculation-hint {
+            background: var(--gray-50);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--gray-600);
+        }
+
+        .calculation-hint strong {
+            color: var(--gray-800);
+        }
+
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin-bottom: 8px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 16px 60px 16px 20px;
+            background: var(--white);
+            border: 2px solid var(--gray-200);
+            border-radius: 12px;
+            font-family: 'Manrope', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gray-800);
+            transition: border-color 0.2s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .input-field.error {
+            border-color: var(--error);
+            animation: shake 0.5s ease-out;
+        }
+
+        .input-suffix {
+            position: absolute;
+            right: 20px;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--gray-600);
+        }
+
+        .error-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--error);
+            color: var(--white);
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            max-width: calc(100% - 48px);
+            text-align: center;
+        }
+
+        .error-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .success-message {
+            text-align: center;
+        }
+
+        .success-message h2 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--success);
+            margin-bottom: 12px;
+        }
+
+        .success-message p {
+            font-size: 16px;
+            color: var(--gray-600);
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+
+        .progress-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 32px;
+        }
+
+        .progress-step {
+            flex: 1;
+            height: 4px;
+            background: var(--gray-200);
+            border-radius: 2px;
+            transition: background 0.3s ease;
+        }
+
+        .progress-step.active {
+            background: var(--primary);
+        }
+
+        .progress-step.completed {
+            background: var(--success);
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 32px 24px;
+                border-radius: 20px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            .patient-card {
+                padding: 20px;
+            }
+
+            .question {
+                font-size: 16px;
+            }
+
+            .option-btn {
+                padding: 14px 16px;
+                font-size: 14px;
+            }
+
+            .result-value {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <!-- Экран 1: Описание пациента -->
+            <div id="screen1" class="screen active">
+                <div class="progress-bar">
+                    <div class="progress-step active"></div>
+                    <div class="progress-step"></div>
+                    <div class="progress-step"></div>
+                </div>
+                
+                <div class="header">
+                    <div class="icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/>
+                        </svg>
+                    </div>
+                    <h1>Поступил пациент</h1>
+                    <p class="subtitle">Экстренный случай</p>
+                </div>
+
+                <div class="patient-card">
+                    <div class="patient-label">Данные пациента</div>
+                    <div class="patient-info">
+                        <strong>Мужчина, 50 лет</strong><br><br>
+                        Жалобы: выраженная жажда, сухость во рту<br><br>
+                        При осмотре: <strong>запах ацетона</strong> изо рта
+                    </div>
+                </div>
+
+                <button class="btn-primary" onclick="goToScreen(2)">
+                    Начать диагностику
+                </button>
+            </div>
+
+            <!-- Экран 2: Выбор анализа -->
+            <div id="screen2" class="screen">
+                <div class="progress-bar">
+                    <div class="progress-step completed"></div>
+                    <div class="progress-step active"></div>
+                    <div class="progress-step"></div>
+                </div>
+
+                <div class="header">
+                    <div class="icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19.88 18.47c.44-.7.7-1.51.7-2.39 0-2.49-2.01-4.5-4.5-4.5s-4.5 2.01-4.5 4.5 2.01 4.5 4.5 4.5c.88 0 1.69-.26 2.39-.7L21.58 23 23 21.58l-3.12-3.11zm-3.8.11c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5zm-.36-8.5c-.74.02-1.45.18-2.1.45l-.55-.83-3.8 6.18-3.01-3.52-3.63 5.81L1 17l5-8 3 3.5L13 6l2.72 4.08zm2.59.5c-.64-.28-1.33-.45-2.05-.49L21.38 2 23 3.18l-4.69 7.4z"/>
+                        </svg>
+                    </div>
+                    <h1>Диагностика</h1>
+                    <p class="subtitle">Шаг 1 из 2</p>
+                </div>
+
+                <p class="question">Какой химический анализ необходимо назначить в первую очередь?</p>
+
+                <div class="options">
+                    <button class="option-btn" onclick="checkAnswer(this, false)">
+                        📋 Общий анализ мочи
+                    </button>
+                    <button class="option-btn" onclick="checkAnswer(this, true)">
+                        🩸 Кровь на глюкозу
+                    </button>
+                    <button class="option-btn" onclick="checkAnswer(this, false)">
+                        📷 Рентген грудной клетки
+                    </button>
+                </div>
+            </div>
+
+            <!-- Экран 3: Расчёт дозы -->
+            <div id="screen3" class="screen">
+                <div class="progress-bar">
+                    <div class="progress-step completed"></div>
+                    <div class="progress-step completed"></div>
+                    <div class="progress-step active"></div>
+                </div>
+
+                <div class="header">
+                    <div class="icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4 8c0 1.11-.9 2-2 2h-2v2h4v2H9v-4c0-1.11.9-2 2-2h2V9H9V7h4c1.1 0 2 .89 2 2v2z"/>
+                        </svg>
+                    </div>
+                    <h1>Результат анализа</h1>
+                    <p class="subtitle">Шаг 2 из 2</p>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-label">Глюкоза крови</div>
+                    <div class="result-value">25 <span class="result-unit">ммоль/л</span></div>
+                </div>
+
+                <div class="calculation-hint">
+                    <strong>Задача:</strong> Рассчитайте дозу инсулина для снижения глюкозы до нормы (5 ммоль/л).<br><br>
+                    <strong>Известно:</strong> 1 ЕД инсулина снижает глюкозу на 2 ммоль/л
+                </div>
+
+                <div class="input-group">
+                    <label class="input-label">Введите дозу инсулина:</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="insulinDose" class="input-field" placeholder="0" min="0" step="1">
+                        <span class="input-suffix">ЕД</span>
+                    </div>
+                </div>
+
+                <button class="btn-primary" onclick="checkDose()">
+                    Применить лечение
+                </button>
+            </div>
+
+            <!-- Экран 4: Финал -->
+            <div id="screen4" class="screen">
+                <div class="progress-bar">
+                    <div class="progress-step completed"></div>
+                    <div class="progress-step completed"></div>
+                    <div class="progress-step completed"></div>
+                </div>
+
+                <div class="success-message">
+                    <div class="icon success">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                        </svg>
+                    </div>
+                    <h2>Пациент спасён!</h2>
+                    <p>Вы правильно провели диагностику и назначили корректную дозу инсулина. Уровень глюкозы нормализован.</p>
+                    
+                    <button class="btn-primary" onclick="restartQuest()">
+                        Пройти заново
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Всплывающее сообщение об ошибке -->
+    <div id="errorToast" class="error-toast">
+        ⚠️ Пациент теряет время, попробуйте снова!
+    </div>
+
+    <script>
+        function goToScreen(screenNumber) {
+            // Скрываем все экраны
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Показываем нужный экран
+            const targetScreen = document.getElementById('screen' + screenNumber);
+            targetScreen.classList.add('active');
+            
+            // Перезапускаем анимацию карточки
+            const card = document.querySelector('.card');
+            card.style.animation = 'none';
+            card.offsetHeight; // Trigger reflow
+            card.style.animation = 'slideUp 0.5s ease-out';
+        }
+
+        function showError(message) {
+            const toast = document.getElementById('errorToast');
+            if (message) {
+                toast.textContent = '⚠️ ' + message;
+            }
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function checkAnswer(button, isCorrect) {
+            // Убираем классы с других кнопок
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.classList.remove('wrong', 'correct');
+            });
+
+            if (isCorrect) {
+                button.classList.add('correct');
+                setTimeout(() => {
+                    goToScreen(3);
+                }, 600);
+            } else {
+                button.classList.add('wrong');
+                showError('Пациент теряет время, попробуйте снова!');
+            }
+        }
+
+        function checkDose() {
+            const input = document.getElementById('insulinDose');
+            const dose = parseFloat(input.value);
+            
+            // Правильный ответ: (25 - 5) / 2 = 10 ЕД
+            const correctDose = 10;
+            
+            if (dose === correctDose) {
+                goToScreen(4);
+            } else {
+                input.classList.add('error');
+                showError('Неверная доза! Пересчитайте ещё раз.');
+                
+                setTimeout(() => {
+                    input.classList.remove('error');
+                }, 500);
+            }
+        }
+
+        function restartQuest() {
+            // Сбрасываем поле ввода
+            document.getElementById('insulinDose').value = '';
+            
+            // Убираем классы с кнопок
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.classList.remove('wrong', 'correct');
+            });
+            
+            // Возвращаемся на первый экран
+            goToScreen(1);
+        }
+
+        // Обработка Enter в поле ввода
+        document.getElementById('insulinDose').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkDose();
+            }
+        });
+    </script>
+</body>
+</html>
